@@ -1,0 +1,283 @@
+{
+  "uid": "slo-overview",
+  "title": "Service reliability \u2014 availability SLO",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(slo:availability:objective, service)",
+        "refresh": 1,
+        "current": {
+          "text": "checkout",
+          "value": "checkout"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Availability objective",
+      "description": "Configured 30-day request availability target.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "slo:availability:objective{service=\"$service\"}",
+          "legendFormat": "Availability objective",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Remaining error budget",
+      "description": "Negative values mean budget exhausted; partial history is provisional.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "slo:availability:remaining_budget_ratio{service=\"$service\"}",
+          "legendFormat": "Remaining error budget",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Observed 30-day availability",
+      "description": "Request-weighted. No traffic yields NaN.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - slo:http_error_ratio:30d{service=\"$service\"}",
+          "legendFormat": "Observed 30-day availability",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Requests over 5 minutes",
+      "description": "Approximate request increase used by low-volume guard.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "slo:http_requests:5m{service=\"$service\"}",
+          "legendFormat": "Requests over 5 minutes",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Burn rate \u2014 short windows",
+      "description": "A burn rate of 1 consumes exactly the budget at the current error ratio.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "slo:http_error_ratio:5m{service=\"$service\"} / on(service) (1-slo:availability:objective{service=\"$service\"})",
+          "legendFormat": "5m"
+        },
+        {
+          "refId": "B",
+          "expr": "slo:http_error_ratio:30m{service=\"$service\"} / on(service) (1-slo:availability:objective{service=\"$service\"})",
+          "legendFormat": "30m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "Burn rate \u2014 long windows",
+      "description": "Multi-window alerting requires short and long windows to breach together.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "slo:http_error_ratio:1h{service=\"$service\"} / on(service) (1-slo:availability:objective{service=\"$service\"})",
+          "legendFormat": "1h"
+        },
+        {
+          "refId": "B",
+          "expr": "slo:http_error_ratio:6h{service=\"$service\"} / on(service) (1-slo:availability:objective{service=\"$service\"})",
+          "legendFormat": "6h"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "title": "Scrape health",
+      "description": "Demo target scrape health, not end-user availability.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"demo\"}",
+          "legendFormat": "Scrape health"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

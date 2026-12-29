@@ -1,0 +1,6 @@
+{
+  "services": [
+    {"name": "checkout", "team": "payments", "objective": "0.999", "min_requests_5m": 100},
+    {"name": "catalog", "team": "commerce", "objective": "0.995", "min_requests_5m": 100}
+  ]
+}

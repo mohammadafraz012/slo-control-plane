@@ -1,0 +1,214 @@
+{
+  "apiVersion": "monitoring.coreos.com/v1",
+  "kind": "PrometheusRule",
+  "metadata": {
+    "name": "availability-slo",
+    "labels": {
+      "app": "slo-control-plane"
+    }
+  },
+  "spec": {
+    "groups": [
+      {
+        "name": "availability-slo",
+        "interval": "30s",
+        "rules": [
+          {
+            "record": "slo:http_requests:5m",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"[1-5][0-9][0-9]\"}[5m]))"
+          },
+          {
+            "record": "slo:http_errors:5m",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"5[0-9][0-9]\"}[5m])) or on (service) (0 * slo:http_requests:5m)"
+          },
+          {
+            "record": "slo:http_error_ratio:5m",
+            "expr": "slo:http_errors:5m / slo:http_requests:5m"
+          },
+          {
+            "record": "slo:http_requests:30m",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"[1-5][0-9][0-9]\"}[30m]))"
+          },
+          {
+            "record": "slo:http_errors:30m",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"5[0-9][0-9]\"}[30m])) or on (service) (0 * slo:http_requests:30m)"
+          },
+          {
+            "record": "slo:http_error_ratio:30m",
+            "expr": "slo:http_errors:30m / slo:http_requests:30m"
+          },
+          {
+            "record": "slo:http_requests:1h",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"[1-5][0-9][0-9]\"}[1h]))"
+          },
+          {
+            "record": "slo:http_errors:1h",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"5[0-9][0-9]\"}[1h])) or on (service) (0 * slo:http_requests:1h)"
+          },
+          {
+            "record": "slo:http_error_ratio:1h",
+            "expr": "slo:http_errors:1h / slo:http_requests:1h"
+          },
+          {
+            "record": "slo:http_requests:6h",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"[1-5][0-9][0-9]\"}[6h]))"
+          },
+          {
+            "record": "slo:http_errors:6h",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"5[0-9][0-9]\"}[6h])) or on (service) (0 * slo:http_requests:6h)"
+          },
+          {
+            "record": "slo:http_error_ratio:6h",
+            "expr": "slo:http_errors:6h / slo:http_requests:6h"
+          },
+          {
+            "record": "slo:http_requests:3d",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"[1-5][0-9][0-9]\"}[3d]))"
+          },
+          {
+            "record": "slo:http_errors:3d",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"5[0-9][0-9]\"}[3d])) or on (service) (0 * slo:http_requests:3d)"
+          },
+          {
+            "record": "slo:http_error_ratio:3d",
+            "expr": "slo:http_errors:3d / slo:http_requests:3d"
+          },
+          {
+            "record": "slo:http_requests:30d",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"[1-5][0-9][0-9]\"}[30d]))"
+          },
+          {
+            "record": "slo:http_errors:30d",
+            "expr": "sum by (service) (increase(http_requests_total{service!=\"\",status=~\"5[0-9][0-9]\"}[30d])) or on (service) (0 * slo:http_requests:30d)"
+          },
+          {
+            "record": "slo:http_error_ratio:30d",
+            "expr": "slo:http_errors:30d / slo:http_requests:30d"
+          },
+          {
+            "record": "slo:availability:objective",
+            "expr": "vector(0.995)",
+            "labels": {
+              "service": "catalog",
+              "team": "commerce"
+            }
+          },
+          {
+            "record": "slo:availability:remaining_budget_ratio",
+            "expr": "1 - (slo:http_error_ratio:30d{service=\"catalog\"} / 0.005)",
+            "labels": {
+              "service": "catalog",
+              "team": "commerce"
+            }
+          },
+          {
+            "alert": "SLOBurnRatePage",
+            "expr": "((slo:http_error_ratio:1h{service=\"catalog\"} > 0.0720 and on (service) slo:http_error_ratio:5m{service=\"catalog\"} > 0.0720) or on (service) (slo:http_error_ratio:6h{service=\"catalog\"} > 0.030 and on (service) slo:http_error_ratio:30m{service=\"catalog\"} > 0.030)) and on (service) slo:http_requests:5m{service=\"catalog\"} >= 100",
+            "for": "2m",
+            "labels": {
+              "service": "catalog",
+              "team": "commerce",
+              "severity": "page"
+            },
+            "annotations": {
+              "summary": "catalog: availability budget burning rapidly",
+              "description": "Check recent deployments, upstream dependencies and request errors. Both windows must breach.",
+              "runbook": "docs/runbook.md"
+            }
+          },
+          {
+            "alert": "SLOBurnRateTicket",
+            "expr": "(slo:http_error_ratio:3d{service=\"catalog\"} > 0.005 and on (service) slo:http_error_ratio:6h{service=\"catalog\"} > 0.005) and on (service) slo:http_requests:5m{service=\"catalog\"} >= 100",
+            "for": "15m",
+            "labels": {
+              "service": "catalog",
+              "team": "commerce",
+              "severity": "ticket"
+            },
+            "annotations": {
+              "summary": "catalog: sustained availability budget consumption",
+              "description": "Review slow burn and prioritize reliability work. Page takes precedence.",
+              "runbook": "docs/runbook.md"
+            }
+          },
+          {
+            "alert": "SLOTelemetryMissing",
+            "expr": "absent_over_time(http_requests_total{service=\"catalog\",status=~\"[1-5][0-9][0-9]\"}[10m])",
+            "for": "5m",
+            "labels": {
+              "service": "catalog",
+              "team": "commerce",
+              "severity": "ticket"
+            },
+            "annotations": {
+              "summary": "catalog: request telemetry missing",
+              "description": "Check target discovery, scrape health and metric instrumentation. Do not assume availability.",
+              "runbook": "docs/runbook.md"
+            }
+          },
+          {
+            "record": "slo:availability:objective",
+            "expr": "vector(0.999)",
+            "labels": {
+              "service": "checkout",
+              "team": "payments"
+            }
+          },
+          {
+            "record": "slo:availability:remaining_budget_ratio",
+            "expr": "1 - (slo:http_error_ratio:30d{service=\"checkout\"} / 0.001)",
+            "labels": {
+              "service": "checkout",
+              "team": "payments"
+            }
+          },
+          {
+            "alert": "SLOBurnRatePage",
+            "expr": "((slo:http_error_ratio:1h{service=\"checkout\"} > 0.0144 and on (service) slo:http_error_ratio:5m{service=\"checkout\"} > 0.0144) or on (service) (slo:http_error_ratio:6h{service=\"checkout\"} > 0.006 and on (service) slo:http_error_ratio:30m{service=\"checkout\"} > 0.006)) and on (service) slo:http_requests:5m{service=\"checkout\"} >= 100",
+            "for": "2m",
+            "labels": {
+              "service": "checkout",
+              "team": "payments",
+              "severity": "page"
+            },
+            "annotations": {
+              "summary": "checkout: availability budget burning rapidly",
+              "description": "Check recent deployments, upstream dependencies and request errors. Both windows must breach.",
+              "runbook": "docs/runbook.md"
+            }
+          },
+          {
+            "alert": "SLOBurnRateTicket",
+            "expr": "(slo:http_error_ratio:3d{service=\"checkout\"} > 0.001 and on (service) slo:http_error_ratio:6h{service=\"checkout\"} > 0.001) and on (service) slo:http_requests:5m{service=\"checkout\"} >= 100",
+            "for": "15m",
+            "labels": {
+              "service": "checkout",
+              "team": "payments",
+              "severity": "ticket"
+            },
+            "annotations": {
+              "summary": "checkout: sustained availability budget consumption",
+              "description": "Review slow burn and prioritize reliability work. Page takes precedence.",
+              "runbook": "docs/runbook.md"
+            }
+          },
+          {
+            "alert": "SLOTelemetryMissing",
+            "expr": "absent_over_time(http_requests_total{service=\"checkout\",status=~\"[1-5][0-9][0-9]\"}[10m])",
+            "for": "5m",
+            "labels": {
+              "service": "checkout",
+              "team": "payments",
+              "severity": "ticket"
+            },
+            "annotations": {
+              "summary": "checkout: request telemetry missing",
+              "description": "Check target discovery, scrape health and metric instrumentation. Do not assume availability.",
+              "runbook": "docs/runbook.md"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

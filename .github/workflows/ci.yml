@@ -1,0 +1,27 @@
+name: Reliability policy CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m unittest discover -s tests -v
+      - run: python -m slo.compiler --check
+  prometheus-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate rules
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo --entrypoint /bin/promtool prom/prometheus:v3.5.0 check rules prometheus/slo-rules.json
+      - name: Test PromQL against synthetic traffic
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo --entrypoint /bin/promtool prom/prometheus:v3.5.0 test rules tests/promtool.yml
