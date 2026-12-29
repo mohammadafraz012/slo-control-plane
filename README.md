@@ -7,6 +7,16 @@ platform teams. Define an objective once, generate consistent Prometheus rules
 and review changes through Git. The result includes an error-budget dashboard,
 multi-window burn alerts, and a reproducible local failure simulation.
 
+## What this repository demonstrates
+
+| Engineering concern | Implementation |
+|---|---|
+| Consistency | Declarative service policies and deterministic rule generation |
+| Alert quality | Multi-window burn-rate alerts with a configurable traffic floor |
+| Reliability measurement | Request-weighted SLIs, 30-day budgets and missing-telemetry checks |
+| Delivery | CI validation, synthetic PromQL tests and a generated Kubernetes manifest |
+| Operations | Dashboard, incident runbook and documented scaling trade-offs |
+
 ## Why
 
 CPU and pod-health alerts are useful, but they do not tell an on-call engineer
@@ -139,3 +149,8 @@ existing platform; the demo shows pending/firing alerts in Prometheus.
 The raw 30-day increase query is suitable only for a small reference workload;
 high-cardinality production workloads require preaggregation and capacity
 testing. No automatic remediation or deployment blocking is enabled.
+
+## Related project
+
+[Kube-Triage](https://github.com/mohammadafraz012/kube-triage) provides read-only
+Kubernetes diagnostics to investigate workload failure signals when a reliability alert fires.
